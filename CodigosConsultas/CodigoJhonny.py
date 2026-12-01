@@ -3,14 +3,15 @@ import sys
 
 query = """
 SELECT
-    pr.nombre_proveedor,
-    p.categoria_producto,
-    COUNT(p.codigo_producto) AS cantidad_modelos,
-    ROUND(AVG(p.precio_base), 0) AS precio_base_promedio
-FROM proveedor pr
-JOIN producto p ON pr.id_proveedor = p.id_proveedor
-GROUP BY pr.nombre_proveedor, p.categoria_producto
-ORDER BY pr.nombre_proveedor, cantidad_modelos DESC;
+    per.rut, per.nombre AS cliente, per.perfil_instagram,
+    COUNT(ped.numero_de_pedido) AS total_pedidos,
+    SUM(pag.monto) AS gasto_total
+FROM personas per
+JOIN pedido ped ON per.rut = ped.rut
+JOIN pago pag ON ped.numero_de_pedido = pag.numero_de_pedido
+GROUP BY per.rut, per.nombre, per.perfil_instagram
+HAVING COUNT(ped.numero_de_pedido) >= 2
+ORDER BY gasto_total DESC;
 """
 
 con = None
@@ -20,17 +21,19 @@ try:
         cur.execute(query)
         filas = cur.fetchall()
 
-    print(f"{'Proveedor':<25} {'Categoria':<15} {'Modelos':>7} {'Precio prom.':>12}")
-    print("-" * 62)
-    for proveedor, categoria, modelos, precio in filas:
-        print(f"{proveedor:<25} {categoria:<15} {modelos:>7} {float(precio):>12,.0f}")
+    print(f"{'RUT':<12} {'Cliente':<20} {'Instagram':<20} {'Pedidos':>7} {'Gasto total':>12}")
+    print("-" * 75)
+    for rut, cliente, instagram, pedidos, gasto in filas:
+        print(f"{str(rut):<12} {cliente:<20} {instagram or '-':<20} {pedidos:>7} {float(gasto):>12,.0f}")
 
     if filas:
-        mas_modelos = max(filas, key=lambda f: f[2])
-        mas_cara = max(filas, key=lambda f: float(f[3]))
-        print(f"\nResultados: {mas_modelos[0]} tiene más modelos en {mas_modelos[1]} ({mas_modelos[2]}),"
-              f" y la categoría con mayor precio base promedio es {mas_cara[1]} de {mas_cara[0]}"
-              f" (${float(mas_cara[3]):,.0f}).")
+        top = filas[0]
+        total = sum(float(f[4]) for f in filas)
+        print(f"\nResultados: {len(filas)} clientes tienen 2 o más pedidos. "
+              f"El que más ha gastado es {top[1]} ({top[2] or 'sin Instagram'}) "
+              f"con ${float(top[4]):,.0f} en {top[3]} pedidos. Entre todos suman ${total:,.0f}.")
+    else:
+        print("\nResultados: ningún cliente tiene 2 o más pedidos.")
 
 except Exception as e:
     print(f"Error al ejecutar la consulta: {e}", file=sys.stderr)
