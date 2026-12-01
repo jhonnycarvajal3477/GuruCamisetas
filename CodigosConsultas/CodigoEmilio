@@ -1,125 +1,101 @@
-
-import psycopg
 import sys
+import psycopg
+# --- Consulta ---------------------------------------------------------------
 
+CONSULTA = """
+    SELECT
+        ped.numero_de_pedido,
+        per.nombre AS cliente,
+        dir.comuna,
+        pag.metodo_pago,
+        pag.monto,
+        pag.fecha_pago
+    FROM pedido ped
+    JOIN personas per
+        ON ped.rut = per.rut
+    JOIN direccion_cliente dir
+        ON ped.id_direccion = dir.id_direccion
+    JOIN pago pag
+        ON ped.numero_de_pedido = pag.numero_de_pedido
+    ORDER BY
+        pag.metodo_pago DESC,
+        ped.numero_de_pedido ASC;
+"""
+
+
+# --- Funciones auxiliares ---------------------------------------------------
+
+def imprimir_tabla(columnas, filas):
+    """Imprime los resultados como una tabla de texto alineada."""
+    # Cada columna mide lo que mida su dato (o encabezado) más largo.
+    anchos = [
+        max(len(col), *(len(str(fila[i])) for fila in filas))
+        for i, col in enumerate(columnas)
+    ]
+
+    separador = "+" + "+".join("-" * (ancho + 2) for ancho in anchos) + "+"
+
+    def formatear_fila(valores):
+        celdas = (str(v).ljust(ancho) for v, ancho in zip(valores, anchos))
+        return "| " + " | ".join(celdas) + " |"
+
+    print(separador)
+    print(formatear_fila(columnas))
+    print(separador)
+    for fila in filas:
+        print(formatear_fila(fila))
+    print(separador)
+
+
+def consultar_pedidos(conexion):
+    """Ejecuta la consulta y devuelve (columnas, filas)."""
+    with conexion.cursor() as cursor:
+        cursor.execute(CONSULTA)
+        filas = cursor.fetchall()
+        columnas = [col.name for col in cursor.description]
+    return columnas, filas
+
+
+# --- Programa principal -----------------------------------------------------
 
 def main():
-
-    con = None
-
     try:
         # 1. Conexión a la base de datos PostgreSQL
-        con = psycopg.connect(
-            host='10.7.50.11',
-            dbname='gurucamisetas',
-            user='gurucamisetas',
-            password='Qx3EvstC'
-        )
+        with psycopg.connect(
+            host="localhost",
+            port=5432,
+            dbname="gurucamisetas",
+            user="gurucamisetas",
+            password="Qx3EvstC",
+        ) as conexion:
+            print("CONEXIÓN EXITOSA A POSTGRESQL")
 
-        print("CONEXIÓN EXITOSA A POSTGRESQL")
+            # 2. Ejecutar la consulta y obtener los datos
+            columnas, filas = consultar_pedidos(conexion)
 
-        # 2. Crear el cursor
-        cur = con.cursor()
+            # 3. Mostrar los resultados
+            print("\nRESULTADOS DE LA CONSULTA\n")
+            if filas:
+                imprimir_tabla(columnas, filas)
+                print(f"\nTotal de registros: {len(filas)}")
+            else:
+                print("No se encontraron registros.")
 
-        # 3. Ejecutar la consulta SQL
-        cur.execute("""
-            SELECT
-                ped.numero_de_pedido,
-                per.nombre AS cliente,
-                dir.comuna,
-                pag.metodo_pago,
-                pag.monto,
-                pag.fecha_pago
-            FROM pedido ped
-            JOIN personas per
-                ON ped.rut = per.rut
-            JOIN direccion_cliente dir
-                ON ped.id_direccion = dir.id_direccion
-            JOIN pago pag
-                ON ped.numero_de_pedido = pag.numero_de_pedido
-            ORDER BY
-                pag.metodo_pago DESC,
-                ped.numero_de_pedido ASC;
-        """)
-
-        # 4. Recuperar todos los resultados
-        resultados = cur.fetchall()
-
-        # 5. Obtener los nombres de las columnas
-        columnas = [columna.name for columna in cur.description]
-
-        # 6. Mostrar los resultados
-        print("\nRESULTADOS DE LA CONSULTA\n")
-
-        if resultados:
-
-            anchos = [
-                max(
-                    len(str(columnas[i])),
-                    max(len(str(fila[i])) for fila in resultados)
-                )
-                for i in range(len(columnas))
-            ]
-
-            separador = "+" + "+".join(
-                "-" * (ancho + 2) for ancho in anchos
-            ) + "+"
-
-            print(separador)
-
-            print(
-                "| " +
-                " | ".join(
-                    str(columnas[i]).ljust(anchos[i])
-                    for i in range(len(columnas))
-                ) +
-                " |"
-            )
-
-            print(separador)
-
-            for fila in resultados:
-
-                print(
-                    "| " +
-                    " | ".join(
-                        str(fila[i]).ljust(anchos[i])
-                        for i in range(len(columnas))
-                    ) +
-                    " |"
-                )
-
-            print(separador)
-
-            print("\nTotal de registros:", len(resultados))
-
-        else:
-            print("No se encontraron registros.")
-
-        # 7. Cerrar el cursor
-        cur.close()
-
+        # 4. Al salir del bloque `with`, la conexión ya está cerrada
+        print("\nCONEXIÓN CERRADA")
         return 0
 
     except psycopg.Error as error:
-
-        print("\nERROR DE POSTGRESQL:", error, file=sys.stderr)
-
+        print(f"\nERROR DE POSTGRESQL: {error}", file=sys.stderr)
         return 1
 
     except KeyboardInterrupt:
-
         print("\nPrograma interrumpido.", file=sys.stderr)
-
         return 130
 
-    finally:
 
-        # 8. Cerrar la conexión
-        if con is not None:
-            con.close()
-            print("\nCONEXIÓN CERRADA")
-
+if __name__ == "__main__":
+    sys.exit(main())
 
 if __name__ == "__main__":
     sys.exit(main())
