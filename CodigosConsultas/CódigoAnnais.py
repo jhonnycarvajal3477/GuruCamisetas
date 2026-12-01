@@ -13,13 +13,15 @@ GROUP BY e.tipo, v.talla
 ORDER BY e.tipo, v.talla;
 """
 
+
 def main():
     try:
         with psycopg.connect(
-            host='10.7.50.11',
-            dbname='gurucamisetas',
-            user='gurucamisetas',
-            password='Qx3EvstC'
+            host="10.7.50.11",
+            dbname="gurucamisetas",
+            user="gurucamisetas",
+            password="Qx3EvstC",
+            connect_timeout=5,
         ) as conn:
             with conn.cursor() as cur:
                 cur.execute(SQL_QUERY)
@@ -33,6 +35,7 @@ def main():
 
     except psycopg.Error as e:
         print(f"Error al conectar o consultar PostgreSQL: {e}")
+
 
 if __name__ == "__main__":
     main()
