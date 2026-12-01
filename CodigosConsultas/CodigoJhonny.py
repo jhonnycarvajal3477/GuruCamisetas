@@ -21,22 +21,21 @@ try:
         cur.execute(query)
         filas = cur.fetchall()
 
-    print(f"{'RUT':<12} {'Cliente':<20} {'Instagram':<20} {'Pedidos':>7} {'Gasto total':>12}")
-    print("-" * 75)
-    for rut, cliente, instagram, pedidos, gasto in filas:
-        print(f"{str(rut):<12} {cliente:<20} {instagram or '-':<20} {pedidos:>7} {float(gasto):>12,.0f}")
+    print("Clientes con 2 o más pedidos:")
+    print()
 
-    if filas:
-        top = filas[0]
-        total = sum(float(f[4]) for f in filas)
-        print(f"\nResultados: {len(filas)} clientes tienen 2 o más pedidos. "
-              f"El que más ha gastado es {top[1]} ({top[2] or 'sin Instagram'}) "
-              f"con ${float(top[4]):,.0f} en {top[3]} pedidos. Entre todos suman ${total:,.0f}.")
-    else:
-        print("\nResultados: ningún cliente tiene 2 o más pedidos.")
+    for fila in filas:
+        print("RUT:", fila[0])
+        print("Cliente:", fila[1])
+        print("Instagram:", fila[2])
+        print("Pedidos:", fila[3])
+        print("Gasto total: $", fila[4])
+        print("---------------------")
+
+    print("Total de clientes encontrados:", len(filas))
 
 except Exception as e:
-    print(f"Error al ejecutar la consulta: {e}", file=sys.stderr)
+    print("Error al ejecutar la consulta:", e)
 finally:
     if con is not None:
         con.close()
