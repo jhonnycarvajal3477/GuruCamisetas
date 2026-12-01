@@ -16,7 +16,7 @@ with conexion:
                 per.rut,
                 per.nombre AS cliente,
                 per.perfil_instagram,
-                COUNT(DISTINCT ped.numero_de_pedido) AS total_pedidos,
+                COUNT(ped.numero_de_pedido) AS total_pedidos
                 SUM(pag.monto) AS gasto_total
             FROM personas per
             JOIN pedido ped ON per.rut = ped.rut
